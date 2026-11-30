@@ -1,3 +1,7 @@
 Flask==3.0.3
 Flask-SQLAlchemy==3.1.1
+Flask-Migrate
 flasgger
+pandas
+numpy
+scikit-learn

@@ -5,30 +5,32 @@ db = SQLAlchemy()
 
 
 class Matrix(db.Model):
-    """Матрица и её метаданные."""
+    """Исходная квадратная матрица и её метаданные."""
     __tablename__ = "matrices"
 
     id = db.Column(db.Integer, primary_key=True)
-    # Размер матрицы (матрица размерности nxn, храним только одно число)
+    # Размер матрицы (матрица квадратная, поэтому храним только одно число)
     size_n = db.Column(db.Integer, nullable=False)
     # Числа матрицы, сериализованные в JSON
     matrix_json = db.Column(db.Text, nullable=False)
+    # Необязательное текстовое описание (например, что за матрица, откуда взялась)
+    description = db.Column(db.String(255), nullable=True, default="")
     # Дата и время загрузки матрицы
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
-    # Результат анализа матрицы (связь 1:1)
+    # Результат анализа матрицы (связь один-к-одному)
     # При удалении матрицы результат удаляется автоматически
     result = db.relationship(
         "AnalysisResult",
-        backref="matrix",   # Через result.matrix можно получить саму матрицу
+        backref="matrix",   # через result.matrix можно получить саму матрицу
         uselist=False,      # один объект, а не список
         cascade="all, delete-orphan"
     )
 
-    # Изображения, привязанные к матрице (связь 1:N)
+    # Изображения, привязанные к матрице (связь один-ко-многим)
     images = db.relationship(
         "MatrixImage",
-        backref="matrix",   # Через image.matrix можно получить саму матрицу
+        backref="matrix",   # через image.matrix можно получить саму матрицу
         lazy=True,          # загружаются при первом обращении, а не сразу
         cascade="all, delete-orphan"
     )
@@ -39,7 +41,7 @@ class AnalysisResult(db.Model):
     __tablename__ = "analysis_results"
 
     id = db.Column(db.Integer, primary_key=True)
-    # ID матрицы, к которой относится результат (одна матрица - один результат)
+    # ID матрицы, к которой относится результат (уникальный, тк одна матрица, один результат)
     matrix_id = db.Column(
         db.Integer,
         db.ForeignKey("matrices.id"),
@@ -67,7 +69,7 @@ class MatrixImage(db.Model):
         db.ForeignKey("matrices.id"),
         nullable=False
     )
-    # Имя, которое файл имел у пользователя (исп-ся для отображения)
+    # Имя, которое файл имел у пользователя (исп-тся для отображения)
     original_filename = db.Column(db.String(255), nullable=False)
     # Имя, под которым файл сохранён на диске (uuid +расширение, чтобы имена не совпадали)
     stored_filename = db.Column(db.String(255), unique=True, nullable=False)

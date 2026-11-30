@@ -5,39 +5,51 @@ from math import isfinite
 
 from flasgger import Swagger
 from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
+from flask_migrate import Migrate
 from werkzeug.utils import secure_filename
 
+from analytics import build_analytics_report
 from models import AnalysisResult, Matrix, MatrixImage, db
 
 app = Flask(__name__)
-# Секретный ключ для сессий и flash-сообщений; в продакшене — из переменной окружения
+
+# Секретный ключ нужен для работы сессий и flash-сообщений (уведомлений)
+# В реальном проекте его всегда берут из переменных окружения
 app.secret_key = os.environ.get("SECRET_KEY", "dev_matrix_key")
 
-# Пути: корень проекта и папка для загруженных изображений
+# Определяем пути: корень проекта и папка для хранения загруженных изображений
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+
+# Создаем папку uploads, если ее еще нет
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Настройки БД, загрузки файлов и Swagger
+# Настройка базы данных (SQLite), папки загрузок и лимита размера файла
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(BASE_DIR, "matrix_storage.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # 8 МБ
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # Ограничение: максимум 8 МБ на файл
+
+# Настройки для автоматической генерации документации Swagger
 app.config["SWAGGER"] = {
     "title": "Matrix Storage REST API",
     "uiversion": 3,
-    "description": "REST API для управления матрицами, результатами расчётов и изображениями"
+    "description": "REST API для управления матрицами, результатами расчётов и аналитикой"
 }
 
-# Разрешённые расширения изображений
+# Белый список расширений, которые разрешено загружать
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
+# Инициализация расширений: БД, миграций и Swagger
 db.init_app(app)
+Migrate(app, db)
 swagger = Swagger(app)
 
 
-# Проверяем, что у файла допустимое расширение
+# Проверяем, что расширение загружаемого файла разрешено
 def allowed_file(filename: str) -> bool:
+    # rsplit(".", 1) возвращает список из двух элементов (например, ['test', 'png']).
+    # Берем второй элемент [1] (само расширение) и переводим в нижний регистр.
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
@@ -49,18 +61,19 @@ def analyze_matrix(matrix: list[list[float]]) -> dict:
     for i in range(n):
         for j in range(n):
             if matrix[i][j] == 0:
-                # Главная диагональ: i == j — сама диагональ, не считаем
+                # Главная диагональ: i == j (элементы на самой диагонали не считаем)
                 if i < j:
                     above_main += 1
                 elif i > j:
                     below_main += 1
 
-                # Побочная диагональ: i + j == n - 1 — сама диагональ, не считаем
+                # Побочная диагональ: i + j == n - 1 (сами элементы не считаем)
                 if i + j < n - 1:
                     above_side += 1
                 elif i + j > n - 1:
                     below_side += 1
 
+    # Возвращаем словарь, который потом распаковывается через **calc
     return {
         "above_main": above_main,
         "below_main": below_main,
@@ -69,67 +82,80 @@ def analyze_matrix(matrix: list[list[float]]) -> dict:
     }
 
 
-# Превращаем текст из textarea в квадратную матрицу чисел
+# Превращаем текст из textarea в квадратную матрицу чисел (для веб-формы)
 def parse_matrix_text(raw_text: str) -> list[list[float]]:
-    # Разбиваем на строки, выкидываем пустые
+    # Разбиваем текст на строки и удаляем пустые строки
     lines = [line.strip() for line in raw_text.strip().splitlines() if line.strip()]
     if not lines:
         raise ValueError("Матрица не может быть пустой.")
 
-    # Размер матрицы = количество строк; она должна быть квадратной
+    # Размер матрицы определяем по количеству строк
     n = len(lines)
     matrix = []
+
     for line in lines:
         try:
-            # Запятую тоже принимаем как десятичный разделитель
+            # Заменяем запятые на точки (для удобства пользователя) и разбиваем по пробелам
             row = [float(x) for x in line.replace(",", ".").split()]
         except ValueError:
             raise ValueError("Матрица должна содержать только числа.")
 
+        # Проверяем, что в каждой строке ровно n элементов (квадратность)
         if len(row) != n:
             raise ValueError(f"Матрица должна быть квадратной ({n}x{n}).")
+
         # Отсекаем NaN и бесконечности
         if not all(isfinite(x) for x in row):
             raise ValueError("Матрица содержит недопустимые значения.")
+
         matrix.append(row)
 
     return matrix
 
 
-# Валидация матрицы, пришедшей в JSON (REST API)
+# Валидация матрицы, пришедшей в JSON через REST API
 def validate_matrix_list(matrix_data) -> list[list[float]]:
+    # Проверяем, что пришел непустой список
     if not isinstance(matrix_data, list) or not matrix_data:
         raise ValueError("Поле matrix должно быть непустым двумерным списком.")
 
     n = len(matrix_data)
     cleaned = []
+
     for row in matrix_data:
+        # Проверяем, что каждый элемент — это список той же длины n
         if not isinstance(row, list) or len(row) != n:
             raise ValueError(f"Матрица должна быть квадратной ({n}x{n}).")
         try:
+            # Пытаемся привести элементы к float
             num_row = [float(x) for x in row]
         except (TypeError, ValueError):
             raise ValueError("Элементы матрицы должны быть числами.")
+
         if not all(isfinite(x) for x in num_row):
             raise ValueError("Матрица содержит недопустимые значения.")
+
         cleaned.append(num_row)
 
     return cleaned
 
 
-# Приводим модель Matrix к JSON-виду для ответов API
+# Приводим модель Matrix из БД к виду, удобному для JSON-ответа (сериализация)
 def serialize_matrix(m: Matrix) -> dict:
     return {
         "id": m.id,
         "size_n": m.size_n,
-        "matrix": json.loads(m.matrix_json),
+        "description": m.description or "",
+        "matrix": json.loads(m.matrix_json),  # Распаковываем строку JSON обратно в список
         "created_at": m.created_at.isoformat() if m.created_at else None,
+        # Результат анализа (если он есть)
         "result": {
             "above_main": m.result.above_main,
             "below_main": m.result.below_main,
             "above_side": m.result.above_side,
             "below_side": m.result.below_side,
         } if m.result else None,
+        # Список изображений, привязанных к матрице
         "images": [
             {
                 "id": img.id,
@@ -142,15 +168,16 @@ def serialize_matrix(m: Matrix) -> dict:
     }
 
 
-#  Веб-интерфейс
+# ==================== Веб-интерфейс ====================
 
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
+        # Получаем данные из формы
         raw_matrix = request.form.get("matrix_data", "")
         uploaded_file = request.files.get("image")
 
-        # 1. Парсим матрицу и считаем статистику
+        # Парсим матрицу и считаем статистику
         try:
             matrix = parse_matrix_text(raw_matrix)
             calc = analyze_matrix(matrix)
@@ -158,33 +185,34 @@ def index():
             flash(f"Ошибка ввода матрицы: {e}", "error")
             return redirect(url_for("index"))
 
-        # 2. Файл необязателен — проверяем только если его выбрали
+        # Проверяем, прикреплен ли файл, и если да — валидно ли его расширение
         has_file = bool(uploaded_file and uploaded_file.filename != "")
         if has_file and not allowed_file(uploaded_file.filename):
             flash("Допустимые форматы изображений: png, jpg, jpeg, gif, webp.", "error")
             return redirect(url_for("index"))
 
-        # Запоминаем путь к файлу, чтобы удалить его при откате транзакции
         full_path = None
         try:
-            # 3. Сохраняем матрицу, чтобы получить id для связанных записей
+            # Сохраняем матрицу в БД, чтобы получить её ID
             new_matrix = Matrix(size_n=len(matrix), matrix_json=json.dumps(matrix, ensure_ascii=False))
             db.session.add(new_matrix)
-            db.session.flush()
+            db.session.flush()  # flush() нужен, чтобы получить ID до коммита
 
-            # Результат анализа — счётчики нулей
+            # Сохраняем результат анализа, привязывая его к матрице по ID
             db.session.add(AnalysisResult(matrix_id=new_matrix.id, **calc))
 
-            # 4. Если файл прикреплён — сохраняем на диск и пишем метаданные
+            # Если файл прикреплен, сохраняем его на диск и в БД
             if has_file:
-                # Имя на диске генерим через uuid, чтобы не зависеть от кириллицы/спецсимволов
+                # ИСПРАВЛЕНО: добавлен индекс [1] перед .lower(), чтобы взять расширение из списка
                 ext = uploaded_file.filename.rsplit(".", 1)[1].lower()
                 safe_name = secure_filename(uploaded_file.filename)
                 original_name = safe_name if "." in safe_name else f"image.{ext}"
+                # Генерируем уникальное имя файла с помощью uuid (защита от совпадений)
                 stored_name = f"{uuid.uuid4().hex}.{ext}"
                 full_path = os.path.join(app.config["UPLOAD_FOLDER"], stored_name)
                 uploaded_file.save(full_path)
 
+                # Записываем метаданные изображения в БД
                 db.session.add(
                     MatrixImage(
                         matrix_id=new_matrix.id,
@@ -195,9 +223,10 @@ def index():
                     )
                 )
 
+            # Фиксируем изменения в БД
             db.session.commit()
         except Exception:
-            # Если что-то упало — откатываем БД и убираем файл с диска
+            # Если произошла ошибка — откатываем транзакцию и удаляем файл с диска
             db.session.rollback()
             if full_path and os.path.exists(full_path):
                 os.remove(full_path)
@@ -207,15 +236,19 @@ def index():
         flash("Матрица обработана и сохранена!", "success")
         return redirect(url_for("index"))
 
-    # 5. GET: фильтрация и сортировка через query-параметры
+    # --- Обработка GET-запроса (отображение списка) ---
+    # Получаем параметры фильтрации и сортировки из URL
     size_filter = request.args.get("size", type=int)
     has_img = request.args.get("has_image", default="all")
     sort_by = request.args.get("sort", default="id_asc")
 
     query = Matrix.query
+
+    # Фильтр по размеру матрицы
     if size_filter:
         query = query.filter(Matrix.size_n == size_filter)
 
+    # Сортировка
     if sort_by == "id_desc":
         query = query.order_by(Matrix.id.desc())
     elif sort_by == "size_desc":
@@ -227,17 +260,18 @@ def index():
 
     records = query.all()
 
-    # Фильтр по наличию изображения — делаем в Python, тк relationship подгружается лениво
+    # Фильтр по наличию изображения (выполняется в Python, т.к. images — это lazy-связь)
     if has_img == "yes":
         records = [r for r in records if len(r.images) > 0]
     elif has_img == "no":
         records = [r for r in records if len(r.images) == 0]
 
-    # Распаковываем JSON-матрицу для шаблона
+    # Распаковываем JSON-строки матриц для передачи в шаблон
     for rec in records:
         rec.parsed_matrix = json.loads(rec.matrix_json)
 
-    # Уникальные размеры — для выпадающего фильтра
+    # Получаем уникальные размеры матриц для выпадающего списка фильтра
+    # ИСПРАВЛЕНО: используем r[0], так как query().all() возвращает список кортежей
     sizes = sorted({r[0] for r in db.session.query(Matrix.size_n).all()})
 
     return render_template(
@@ -250,7 +284,7 @@ def index():
     )
 
 
-#  REST API
+# ==================== REST API ====================
 
 @app.route("/api/matrices", methods=["GET"])
 def api_get_matrices():
@@ -264,17 +298,16 @@ def api_get_matrices():
         in: query
         type: integer
         required: false
-        description: Фильтр по размерности N
       - name: sort
         in: query
         type: string
         enum: [id_asc, id_desc, size_asc, size_desc]
         required: false
-        description: Порядок сортировки
     responses:
       200:
         description: Список матриц и результатов расчёта
     """
+    # Логика фильтрации и сортировки для API (аналогична веб-интерфейсу)
     size_filter = request.args.get("size", type=int)
     sort_by = request.args.get("sort", default="id_asc")
 
@@ -312,6 +345,7 @@ def api_get_matrix(matrix_id: int):
       404:
         description: Матрица не найдена
     """
+    # Ищем матрицу по ID
     m = db.session.get(Matrix, matrix_id)
     if not m:
         return jsonify({"error": "Матрица не найдена"}), 404
@@ -325,42 +359,29 @@ def api_create_matrix():
     ---
     tags:
       - Matrices API
-    parameters:
-      - in: body
-        name: body
-        required: true
-        schema:
-          type: object
-          required:
-            - matrix
-          properties:
-            matrix:
-              type: array
-              items:
-                type: array
-                items:
-                  type: number
-              example: [[0, 1, 0], [2, 0, 3], [0, 4, 0]]
     responses:
       201:
         description: Матрица успешно создана
       400:
         description: Ошибка валидации входных данных
     """
+    # Получаем JSON из тела запроса
     payload = request.get_json(silent=True) or {}
 
-    # Валидируем присланную матрицу и сразу считаем статистику
     try:
+        # Валидируем матрицу и считаем статистику
         matrix = validate_matrix_list(payload.get("matrix"))
         calc = analyze_matrix(matrix)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    # Создаём матрицу, затем результат — в одной транзакции
-    new_m = Matrix(size_n=len(matrix), matrix_json=json.dumps(matrix))
+    # Ограничиваем длину описания до 255 символов
+    desc = str(payload.get("description", ""))[:255]
+
+    # Создаем запись в БД
+    new_m = Matrix(size_n=len(matrix), matrix_json=json.dumps(matrix), description=desc)
     db.session.add(new_m)
     db.session.flush()
-
     db.session.add(AnalysisResult(matrix_id=new_m.id, **calc))
     db.session.commit()
 
@@ -379,21 +400,6 @@ def api_update_matrix(matrix_id: int):
         in: path
         type: integer
         required: true
-      - in: body
-        name: body
-        required: true
-        schema:
-          type: object
-          required:
-            - matrix
-          properties:
-            matrix:
-              type: array
-              items:
-                type: array
-                items:
-                  type: number
-              example: [[0, 0], [0, 1]]
     responses:
       200:
         description: Матрица обновлена и пересчитана
@@ -402,14 +408,15 @@ def api_update_matrix(matrix_id: int):
       404:
         description: Матрица не найдена
     """
+    # Находим матрицу по ID
     m = db.session.get(Matrix, matrix_id)
     if not m:
         return jsonify({"error": "Матрица не найдена"}), 404
 
     payload = request.get_json(silent=True) or {}
 
-    # Принимаем матрицу и как готовый список, и как текст (matrix_text)
     try:
+        # Поддерживаем два формата: готовый список или текст из формы
         if isinstance(payload.get("matrix_text"), str):
             matrix = parse_matrix_text(payload["matrix_text"])
         else:
@@ -418,10 +425,15 @@ def api_update_matrix(matrix_id: int):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
+    # Обновляем поля матрицы
     m.size_n = len(matrix)
     m.matrix_json = json.dumps(matrix)
 
-    # Если результат уже есть — обновляем счётчики, иначе создаём
+    # Обновляем описание, если оно передано
+    if "description" in payload:
+        m.description = str(payload["description"])[:255]
+
+    # Обновляем результаты анализа (или создаем, если их не было)
     if m.result:
         m.result.above_main = calc["above_main"]
         m.result.below_main = calc["below_main"]
@@ -452,26 +464,42 @@ def api_delete_matrix(matrix_id: int):
       404:
         description: Матрица не найдена
     """
+    # Находим матрицу по ID
     m = db.session.get(Matrix, matrix_id)
     if not m:
         return jsonify({"error": "Матрица не найдена"}), 404
 
-    # Сначала удаляем файлы с диска — если БД упадёт, файлы уже не нужны
+    # Удаляем все связанные файлы изображений с диска
     for img in m.images:
         fpath = os.path.join(app.config["UPLOAD_FOLDER"], img.stored_filename)
         if os.path.exists(fpath):
             os.remove(fpath)
 
-    # Результаты и изображения удалятся каскадом (см. models.py)
+    # Удаляем саму матрицу (результаты и картинки удалятся каскадно)
     db.session.delete(m)
     db.session.commit()
-
     return jsonify({"message": f"Матрица #{matrix_id} удалена"}), 200
 
 
-# Точка входа: создаём таблицы (если ещё нет) и запускаем dev-сервер
+@app.route("/api/analytics", methods=["GET"])
+def api_get_analytics():
+    """
+    Получить статистический отчёт и ML-прогноз (pandas, numpy, scikit-learn)
+    ---
+    tags:
+      - Analytics API
+    responses:
+      200:
+        description: Сводная статистика по матрицам и прогноз количества нулей
+    """
+    # Вызываем функцию аналитики, которая собирает статистику и делает прогноз
+    return jsonify(build_analytics_report()), 200
+
+
+# Точка входа для локального запуска
 if __name__ == "__main__":
+    # Создаем таблицы в БД (если их еще нет)
     with app.app_context():
         db.create_all()
-
+    # Запускаем dev-сервер
     app.run(debug=True)

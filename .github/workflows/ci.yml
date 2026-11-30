@@ -26,7 +26,7 @@ jobs:
 
     - name: Lint with flake8
       run: |
-        flake8 src/ tests/ --max-line-length=120 --per-file-ignores="tests/*.py:E402"
+        flake8 src/ tests/ --max-line-length=120 --exclude=src/migrations --per-file-ignores="tests/*.py:E402"
 
     - name: Run Unit and Integration Tests with Coverage
       env:

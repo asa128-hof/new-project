@@ -1,3 +1,6 @@
+from seed import seed_database
+from models import AnalysisResult, Matrix, MatrixImage, db
+from app import analyze_matrix, app, parse_matrix_text
 import io
 import os
 import sys
@@ -5,10 +8,6 @@ import pytest
 
 # Добавляем src в путь, чтобы импорты app/models/seed работали из папки tests
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
-
-from app import analyze_matrix, app, parse_matrix_text
-from models import AnalysisResult, Matrix, MatrixImage, db
-from seed import seed_database
 
 
 @pytest.fixture
@@ -160,3 +159,24 @@ def test_seed_database(tmp_path):
         AnalysisResult.query.delete()
         Matrix.query.delete()
         db.session.commit()
+
+
+# Проверяем эндпоинт ML-аналитики и прогноза нулей (/api/analytics)
+def test_analytics_endpoint(client):
+    # 1. Сначала дергаем аналитику на пустой базе — должно вернуть 0 записей и не упасть
+    empty_resp = client.get("/api/analytics")
+    assert empty_resp.status_code == 200
+    assert empty_resp.get_json()["total_records"] == 0
+
+    # 2. Добавляем через API две матрицы разных размеров (2x2 и 3x3),
+    # чтобы хватило точек для обучения линейной регрессии (LinearRegression)
+    client.post("/api/matrices", json={"matrix": [list((0, 1)), list((0, 0))]})
+    client.post("/api/matrices", json={"matrix": [list((0, 1, 0)), list((2, 0, 3)), list((0, 4, 0))]})
+
+    # 3. Запрашиваем сводку и проверяем, что посчиталась статистика и прогноз для 4x4
+    resp = client.get("/api/analytics")
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["total_records"] == 2
+    assert data["prediction"]["target_size_n"] == 4
+    assert "LinearRegression" in data["prediction"]["model"]
