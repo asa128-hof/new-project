@@ -77,5 +77,3 @@ class MatrixImage(db.Model):
     file_size = db.Column(db.Integer, nullable=False)
     # Дата и время загрузки изображения
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-
