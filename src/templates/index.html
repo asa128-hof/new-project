@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Storage Desktop • Pixel Pastel</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com/css2?family=Nunito:wght@500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Цв. схема для светлой темы */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #ffd6e0 0%, #ffe8ee 50%, #ffdbe5 100%);
+            --card-bg: rgba(255, 246, 249, 0.94);
+            --card-header-grad: linear-gradient(180deg, #ffe0e9 0%, rgba(255, 246, 249, 0) 100%);
+            --card-border: #f7c5d3;
+            --card-shadow: 0 12px 30px rgba(219, 138, 162, 0.22);
+            --inset-bg: #fff0f4;
+            --inset-shadow: inset 0 2px 6px rgba(209, 130, 154, 0.22);
+            --text-main: #5e434c;
+            --text-muted: #9e7b86;
+            --accent-pink: #f497b2;
+            --accent-pink-hover: #ec7d9e;
+            --pill-bg: #fae1e8;
+            --pill-border: #efc1ce;
+            --star-color: #ffe680;
+            --star-border: #f5d04c;
+            --cloud-color: rgba(255, 255, 255, 0.75);
+        }
+
+        /* Переопределяем переменные для тёмной темы */
+        [data-theme="dark"] {
+            --bg-gradient: linear-gradient(135deg, #1a1218 0%, #241921 50%, #181016 100%);
+            --card-bg: rgba(38, 27, 35, 0.95);
+            --card-header-grad: linear-gradient(180deg, #33222e 0%, rgba(38, 27, 35, 0) 100%);
+            --card-border: #4d3646;
+            --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+            --inset-bg: #1d141b;
+            --inset-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+            --text-main: #f3e4ea;
+            --text-muted: #a68996;
+            --accent-pink: #c96b89;
+            --accent-pink-hover: #db7c9b;
+            --pill-bg: #362531;
+            --pill-border: #543b4c;
+            --star-color: #f7d560;
+            --star-border: #c9a227;
+            --cloud-color: rgba(255, 214, 224, 0.08);
+        }
+
+        /* Плавные переходы при смене темы */
+        * {
+            box-sizing: border-box;
+            transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            padding: 24px 32px 48px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Пиксельные украшения на фоне (звёзды, облака) */
+        .pixel-decor { position: fixed; pointer-events: none; z-index: 0; }
+
+        .star-1 {
+            top: 28px;
+            right: 4%;
+            width: 18px;
+            height: 18px;
+            background: var(--star-color);
+            border: 3px solid var(--star-border);
+            box-shadow: 0 0 10px var(--star-color);
+        }
+
+        .star-2 {
+            bottom: 40px;
+            left: 3%;
+            width: 14px;
+            height: 14px;
+            background: var(--star-color);
+            border: 2px solid var(--star-border);
+        }
+
+        .cloud-1 {
+            top: 110px;
+            left: 2%;
+            width: 64px;
+            height: 14px;
+            background: var(--cloud-color);
+            box-shadow: 14px -10px 0 0 var(--cloud-color), 28px -6px 0 0 var(--cloud-color);
+        }
+
+        .cloud-2 {
+            bottom: 70px;
+            right: 3%;
+            width: 72px;
+            height: 14px;
+            background: var(--cloud-color);
+            box-shadow: 16px -10px 0 0 var(--cloud-color);
+        }
+
+        /* Общий контейнер — широкий десктопный лэйаут */
+        .desktop-shell {
+            max-width: 1360px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Верхняя панель — как заголовок окна приложения */
+        .top-bar {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 22px;
+            padding: 14px 24px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand-group { display: flex; align-items: center; gap: 14px; }
+
+        .pixel-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            margin: 0 0 6px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        /* Блок с кнопкой переключения темы */
+        .controls-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--inset-bg);
+            padding: 6px 12px;
+            border-radius: 999px;
+            box-shadow: var(--inset-shadow);
+            border: 1px solid var(--card-border);
+        }
+
+        .pill-btn {
+            background: var(--pill-bg);
+            border: 1.5px solid var(--pill-border);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent-pink);
+        }
+
+        /* Основная сетка: слева форма, справа список записей */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .workspace-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Сайдбар с формой прилипает к верху при прокрутке */
+        .sidebar-panel { position: sticky; top: 24px; }
+
+        .card {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1.5px dashed var(--card-border);
+        }
+
+        .card-label {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot-badge {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-pink);
+            display: inline-block;
+        }
+
+        label.field-title {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        /* Поле ввода матрицы */
+        textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--inset-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 16px;
+            box-shadow: var(--inset-shadow);
+            padding: 14px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            line-height: 1.8;
+            color: var(--text-main);
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea:focus { border-color: var(--accent-pink); }
+
+        /* Зона загрузки файла */
+        .file-drop-area {
+            background: var(--inset-bg);
+            border: 2px dashed var(--card-border);
+            border-radius: 16px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            font-family: 'Nunito', sans-serif;
+            font-size: 12px;
+            color: var(--text-main);
+        }
+
+        /* Кнопка «Рассчитать и сохранить» */
+        .submit-btn {
+            margin-top: 18px;
+            width: 100%;
+            background: var(--pill-bg);
+            border: 2px solid var(--accent-pink);
+            color: var(--text-main);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            line-height: 1.5;
+            padding: 14px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(244, 151, 178, 0.25);
+        }
+
+        .submit-btn:hover {
+            background: var(--accent-pink);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        /* Flash-уведомления об успехе и ошибках */
+        .alert {
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 800;
+            border: 2px solid;
+        }
+
+        .alert-error   { background: #ffe0e6; border-color: #f28ba0; color: #9e2a42; }
+        .alert-success { background: #e3f9ec; border-color: #8ce0b3; color: #1f6e43; }
+
+        /* Сетка карточек с сохранёнными матрицами */
+        .records-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(410px, 1fr));
+            gap: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .records-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Внутри карточки: слева картинка, справа матрица и статистика */
+        .record-body {
+            display: grid;
+            grid-template-columns: 155px 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* Рамка вокруг загруженного изображения */
+        .img-frame {
+            background: var(--inset-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: var(--inset-shadow);
+            text-align: center;
+        }
+
+        .img-frame img {
+            width: 100%;
+            height: 135px;
+            object-fit: cover;
+            border-radius: 10px;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .file-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            word-break: break-all;
+            line-height: 1.35;
+        }
+
+        /* Плитки, которыми отрисовывается матрица */
+        .matrix-tiles {
+            display: inline-grid;
+            gap: 5px;
+            background: var(--inset-bg);
+            padding: 8px;
+            border-radius: 14px;
+            box-shadow: var(--inset-shadow);
+            border: 1.5px solid var(--card-border);
+            margin-bottom: 12px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .matrix-row { display: flex; gap: 5px; }
+
+        .matrix-cell {
+            min-width: 32px;
+            height: 32px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+        }
+
+        /* Список счётчиков нулей под матрицей */
+        .stats-list { display: flex; flex-direction: column; gap: 6px; }
+
+        .stat-pill {
+            background: var(--inset-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-val {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            color: var(--accent-pink);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Фоновый пиксельный декор -->
+<div class="pixel-decor star-1"></div>
+<div class="pixel-decor star-2"></div>
+<div class="pixel-decor cloud-1"></div>
+<div class="pixel-decor cloud-2"></div>
+
+<div class="desktop-shell">
+
+    <!-- Верхняя панель: название и переключатель темы -->
+    <div class="top-bar">
+        <div class="brand-group">
+            <div>
+                <h1 class="pixel-title">𝜗𝜚 Asal matrix analys</h1>
+                <p class="subtitle">Матрицы и хранение изображений • SQLite + SQLAlchemy + Flask • Desktop UI</p>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <button class="pill-btn" onclick="setTheme('light')">▮ Light</button>
+            <button class="pill-btn" onclick="setTheme('dark')">▯ Dark</button>
+        </div>
+    </div>
+
+    <!-- Flash-сообщения: выполнено/ошибка -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">{{ msg }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="workspace-grid">
+
+        <!-- Левая колонка: форма добавления новой матрицы -->
+        <aside class="sidebar-panel">
+            <div class="card">
+                <div class="card-top-bar">
+                    <span class="card-label"><span class="dot-badge"></span>Новая запись</span>
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
+
+                    <label class="field-title">Ввод</label>
+
+                    <label class="field-title">Квадратная матрица (для перехода на новую строку - Enter):</label>
+                    <textarea name="matrix_data" placeholder="0 1 0&#10;2 0 3&#10;0 4 0"></textarea>
+
+                    <label class="field-title" style="margin-top: 14px;">Изображение для расчёта:</label>
+                    <div class="file-drop-area">
+                        <input type="file" name="image" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="submit-btn">ᶻ 𝗓 𐰁 Рассчитать и сохранить</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Правая колонка: список сохранённых записей -->
+        <main>
+            {% if records %}
+                <div class="records-grid">
+                    {% for rec in records %}
+                        <div class="card">
+                            <div class="card-top-bar">
+                                <span class="card-label"><span class="dot-badge"></span>Matrix #0{{ rec.id }}</span>
+                                <span class="stat-val">{{ rec.size_n }}×{{ rec.size_n }}</span>
+                            </div>
+
+                            <div class="record-body">
+
+                                <!-- Блок с изображениями -->
+                                <div>
+                                    {% for img in rec.images %}
+                                        <div class="img-frame">
+                                            <img src="{{ url_for('static', filename=img.file_path) }}" alt="{{ img.original_filename }}">
+                                            <div class="file-meta">
+                                                {{ img.original_filename }}<br>
+                                                {{ img.file_size }} Б
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+
+                                <!-- Блок с плитками матрицы и счётчиками -->
+                                <div>
+                                    <div class="matrix-tiles">
+                                        {% for row in rec.parsed_matrix %}
+                                            <div class="matrix-row">
+                                                {% for val in row %}
+                                                    <div class="matrix-cell">
+                                                        {{ val|int if val == val|int else val }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    {% if rec.result %}
+                                        <div class="stats-list">
+                                            <div class="stat-pill">
+                                                <span>Выше главной:</span>
+                                                <span class="stat-val">{{ rec.result.above_main }}</span>
+                                            </div>
+                                            <div class="stat-pill">
+                                                <span>Ниже главной:</span>
+                                                <span class="stat-val">{{ rec.result.below_main }}</span>
+                                            </div>
+                                            <div class="stat-pill">
+                                                <span>Выше побочной:</span>
+                                                <span class="stat-val">{{ rec.result.above_side }}</span>
+                                            </div>
+                                            <div class="stat-pill">
+                                                <span>Ниже побочной:</span>
+                                                <span class="stat-val">{{ rec.result.below_side }}</span>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <!-- Заглушка, если БД пустая -->
+                <div class="card" style="text-align: center; padding: 40px;">
+                    <p style="font-family: 'Press Start 2P', monospace; font-size: 12px; margin: 0 0 12px 0;">
+                        База данных пока пуста ᶻ 𝗓 𐰁
+                    </p>
+                    <p style="color: var(--text-muted); font-weight: 700; margin: 0;">
+                        Загрузите первую матрицу в панели слева или запустите seed.py.
+                    </p>
+                </div>
+            {% endif %}
+        </main>
+
+    </div>
+</div>
+
+<script>
+    // Переключение темы; запоминаем выбор в localStorage
+    function setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('matrix_theme', theme);
+    }
+
+    // При загрузке страницы восстанавливаем сохранённую тему
+    const savedTheme = localStorage.getItem('matrix_theme');
+    if (savedTheme) {
+        setTheme(savedTheme);
+    }
+</script>
+
+</body>
+</html>
