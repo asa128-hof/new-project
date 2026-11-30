@@ -78,3 +78,4 @@ class MatrixImage(db.Model):
     # Дата и время загрузки изображения
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+
