@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com/css2?family=Nunito:wght@500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
-        /* Цв. схема для светлой темы */
         :root {
             --bg-gradient: linear-gradient(135deg, #ffd6e0 0%, #ffe8ee 50%, #ffdbe5 100%);
             --card-bg: rgba(255, 246, 249, 0.94);
@@ -28,7 +27,6 @@
             --cloud-color: rgba(255, 255, 255, 0.75);
         }
 
-        /* Переопределяем переменные для тёмной темы */
         [data-theme="dark"] {
             --bg-gradient: linear-gradient(135deg, #1a1218 0%, #241921 50%, #181016 100%);
             --card-bg: rgba(38, 27, 35, 0.95);
@@ -48,7 +46,6 @@
             --cloud-color: rgba(255, 214, 224, 0.08);
         }
 
-        /* Плавные переходы при смене темы */
         * {
             box-sizing: border-box;
             transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
@@ -65,47 +62,14 @@
             overflow-x: hidden;
         }
 
-        /* Пиксельные украшения на фоне (звёзды, облака) */
+        /* Декор */
         .pixel-decor { position: fixed; pointer-events: none; z-index: 0; }
+        .star-1 { top: 28px; right: 4%; width: 18px; height: 18px; background: var(--star-color); border: 3px solid var(--star-border); box-shadow: 0 0 10px var(--star-color); }
+        .star-2 { bottom: 40px; left: 3%; width: 14px; height: 14px; background: var(--star-color); border: 2px solid var(--star-border); }
+        .cloud-1 { top: 110px; left: 2%; width: 64px; height: 14px; background: var(--cloud-color); box-shadow: 14px -10px 0 0 var(--cloud-color), 28px -6px 0 0 var(--cloud-color); }
+        .cloud-2 { bottom: 70px; right: 3%; width: 72px; height: 14px; background: var(--cloud-color); box-shadow: 16px -10px 0 0 var(--cloud-color); }
 
-        .star-1 {
-            top: 28px;
-            right: 4%;
-            width: 18px;
-            height: 18px;
-            background: var(--star-color);
-            border: 3px solid var(--star-border);
-            box-shadow: 0 0 10px var(--star-color);
-        }
-
-        .star-2 {
-            bottom: 40px;
-            left: 3%;
-            width: 14px;
-            height: 14px;
-            background: var(--star-color);
-            border: 2px solid var(--star-border);
-        }
-
-        .cloud-1 {
-            top: 110px;
-            left: 2%;
-            width: 64px;
-            height: 14px;
-            background: var(--cloud-color);
-            box-shadow: 14px -10px 0 0 var(--cloud-color), 28px -6px 0 0 var(--cloud-color);
-        }
-
-        .cloud-2 {
-            bottom: 70px;
-            right: 3%;
-            width: 72px;
-            height: 14px;
-            background: var(--cloud-color);
-            box-shadow: 16px -10px 0 0 var(--cloud-color);
-        }
-
-        /* Общий контейнер — широкий десктопный лэйаут */
+        /* Широкий десктопный контейнер */
         .desktop-shell {
             max-width: 1360px;
             margin: 0 auto;
@@ -113,7 +77,7 @@
             z-index: 1;
         }
 
-        /* Верхняя панель — как заголовок окна приложения */
+        /* Верхняя панель окна приложения */
         .top-bar {
             background: var(--card-bg);
             border: 2px solid var(--card-border);
@@ -129,22 +93,9 @@
         }
 
         .brand-group { display: flex; align-items: center; gap: 14px; }
+        .pixel-title { font-family: 'Press Start 2P', monospace; font-size: 14px; margin: 0 0 6px 0; letter-spacing: 0.5px; }
+        .subtitle { font-size: 13px; color: var(--text-muted); font-weight: 700; margin: 0; }
 
-        .pixel-title {
-            font-family: 'Press Start 2P', monospace;
-            font-size: 14px;
-            margin: 0 0 6px 0;
-            letter-spacing: 0.5px;
-        }
-
-        .subtitle {
-            font-size: 13px;
-            color: var(--text-muted);
-            font-weight: 700;
-            margin: 0;
-        }
-
-        /* Блок с кнопкой переключения темы */
         .controls-bar {
             display: inline-flex;
             align-items: center;
@@ -154,6 +105,7 @@
             border-radius: 999px;
             box-shadow: var(--inset-shadow);
             border: 1px solid var(--card-border);
+            flex-wrap: wrap;
         }
 
         .pill-btn {
@@ -169,26 +121,24 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            text-decoration: none;
         }
+        .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent-pink); }
+        .pill-btn-accent { background: var(--accent-pink); color: #fff; border-color: var(--accent-pink); }
+        .pill-btn-danger { background: #ffb3c6; border-color: #f28ba0; color: #fff; }
+        .pill-btn-sm { padding: 4px 8px; font-size: 10px; }
 
-        .pill-btn:hover {
-            transform: translateY(-1px);
-            border-color: var(--accent-pink);
-        }
-
-        /* Основная сетка: слева форма, справа список записей */
+        /* Двухколоночная десктопная сетка */
         .workspace-grid {
             display: grid;
             grid-template-columns: 380px 1fr;
             gap: 24px;
             align-items: start;
         }
-
         @media (max-width: 960px) {
             .workspace-grid { grid-template-columns: 1fr; }
         }
 
-        /* Сайдбар с формой прилипает к верху при прокрутке */
         .sidebar-panel { position: sticky; top: 24px; }
 
         .card {
@@ -208,31 +158,11 @@
             border-bottom: 1.5px dashed var(--card-border);
         }
 
-        .card-label {
-            font-family: 'Press Start 2P', monospace;
-            font-size: 11px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+        .card-label { font-family: 'Press Start 2P', monospace; font-size: 11px; display: flex; align-items: center; gap: 8px; }
+        .dot-badge { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-pink); display: inline-block; }
 
-        .dot-badge {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: var(--accent-pink);
-            display: inline-block;
-        }
+        label.field-title { display: block; font-size: 13px; font-weight: 800; color: var(--text-muted); margin-bottom: 8px; }
 
-        label.field-title {
-            display: block;
-            font-size: 13px;
-            font-weight: 800;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-        }
-
-        /* Поле ввода матрицы */
         textarea {
             width: 100%;
             height: 120px;
@@ -248,10 +178,8 @@
             resize: vertical;
             outline: none;
         }
-
         textarea:focus { border-color: var(--accent-pink); }
 
-        /* Зона загрузки файла */
         .file-drop-area {
             background: var(--inset-bg);
             border: 2px dashed var(--card-border);
@@ -260,14 +188,8 @@
             text-align: center;
         }
 
-        input[type="file"] {
-            width: 100%;
-            font-family: 'Nunito', sans-serif;
-            font-size: 12px;
-            color: var(--text-main);
-        }
+        input[type="file"] { width: 100%; font-family: 'Nunito', sans-serif; font-size: 12px; color: var(--text-main); }
 
-        /* Кнопка «Рассчитать и сохранить» */
         .submit-btn {
             margin-top: 18px;
             width: 100%;
@@ -282,38 +204,52 @@
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(244, 151, 178, 0.25);
         }
+        .submit-btn:hover { background: var(--accent-pink); color: #fff; transform: translateY(-1px); }
 
-        .submit-btn:hover {
-            background: var(--accent-pink);
-            color: #fff;
-            transform: translateY(-1px);
-        }
-
-        /* Flash-уведомления об успехе и ошибках */
-        .alert {
-            border-radius: 16px;
-            padding: 12px 18px;
-            margin-bottom: 20px;
-            font-size: 13px;
-            font-weight: 800;
-            border: 2px solid;
-        }
-
-        .alert-error   { background: #ffe0e6; border-color: #f28ba0; color: #9e2a42; }
+        /* Уведомления */
+        .alert { border-radius: 16px; padding: 12px 18px; margin-bottom: 20px; font-size: 13px; font-weight: 800; border: 2px solid; }
+        .alert-error { background: #ffe0e6; border-color: #f28ba0; color: #9e2a42; }
         .alert-success { background: #e3f9ec; border-color: #8ce0b3; color: #1f6e43; }
 
-        /* Сетка карточек с сохранёнными матрицами */
+        /* Панель фильтров */
+        .filter-bar {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 22px;
+            padding: 14px 20px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 12px;
+        }
+        .filter-group { flex: 1; min-width: 140px; }
+        .filter-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; }
+        select.pastel-select {
+            width: 100%;
+            background: var(--inset-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 13px;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Сетка карточек */
         .records-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(410px, 1fr));
             gap: 20px;
         }
-
         @media (max-width: 500px) {
             .records-grid { grid-template-columns: 1fr; }
         }
 
-        /* Внутри карточки: слева картинка, справа матрица и статистика */
         .record-body {
             display: grid;
             grid-template-columns: 155px 1fr;
@@ -321,7 +257,6 @@
             align-items: start;
         }
 
-        /* Рамка вокруг загруженного изображения */
         .img-frame {
             background: var(--inset-bg);
             border: 1.5px solid var(--card-border);
@@ -330,7 +265,6 @@
             box-shadow: var(--inset-shadow);
             text-align: center;
         }
-
         .img-frame img {
             width: 100%;
             height: 135px;
@@ -339,15 +273,9 @@
             display: block;
             margin-bottom: 6px;
         }
+        .file-meta { font-size: 11px; color: var(--text-muted); word-break: break-all; line-height: 1.35; }
 
-        .file-meta {
-            font-size: 11px;
-            color: var(--text-muted);
-            word-break: break-all;
-            line-height: 1.35;
-        }
-
-        /* Плитки, которыми отрисовывается матрица */
+        /* Плитки матрицы */
         .matrix-tiles {
             display: inline-grid;
             gap: 5px;
@@ -360,9 +288,7 @@
             max-width: 100%;
             overflow-x: auto;
         }
-
         .matrix-row { display: flex; gap: 5px; }
-
         .matrix-cell {
             min-width: 32px;
             height: 32px;
@@ -376,9 +302,7 @@
             font-size: 10px;
         }
 
-        /* Список счётчиков нулей под матрицей */
         .stats-list { display: flex; flex-direction: column; gap: 6px; }
-
         .stat-pill {
             background: var(--inset-bg);
             border: 1px solid var(--card-border);
@@ -389,40 +313,80 @@
             justify-content: space-between;
             align-items: center;
         }
+        .stat-val { font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--accent-pink); }
 
-        .stat-val {
+        /* Табличный вид */
+        .table-card {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 22px;
+            padding: 16px;
+            box-shadow: var(--card-shadow);
+            overflow-x: auto;
+        }
+        table.pastel-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.pastel-table th {
             font-family: 'Press Start 2P', monospace;
-            font-size: 10px;
-            color: var(--accent-pink);
+            font-size: 9px;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1.5px dashed var(--card-border);
+        }
+        table.pastel-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--card-border);
+            vertical-align: middle;
+        }
+        .hidden { display: none !important; }
+
+        /* Модальное окно (скрыто по умолчанию) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(26, 18, 24, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 22px;
+            box-shadow: var(--card-shadow);
+            padding: 24px;
+            width: 92%;
+            max-width: 440px;
         }
     </style>
 </head>
 <body>
 
-<!-- Фоновый пиксельный декор -->
 <div class="pixel-decor star-1"></div>
 <div class="pixel-decor star-2"></div>
 <div class="pixel-decor cloud-1"></div>
 <div class="pixel-decor cloud-2"></div>
 
 <div class="desktop-shell">
-
-    <!-- Верхняя панель: название и переключатель темы -->
     <div class="top-bar">
         <div class="brand-group">
             <div>
-                <h1 class="pixel-title">𝜗𝜚 Asal matrix analys</h1>
+                <h1 class="pixel-title">𝜗𝜚 Matrix analys</h1>
                 <p class="subtitle">Матрицы и хранение изображений • SQLite + SQLAlchemy + Flask • Desktop UI</p>
             </div>
         </div>
 
+        <!-- Добавлены кнопки API и переключения видов -->
         <div class="controls-bar">
-            <button class="pill-btn" onclick="setTheme('light')">▮ Light</button>
-            <button class="pill-btn" onclick="setTheme('dark')">▯ Dark</button>
+            <a href="/apidocs" target="_blank" class="pill-btn pill-btn-accent">⚡ Swagger API</a>
+            <button type="button" id="viewToggleBtn" class="pill-btn">⊞ Вид: Карточки</button>
+            <button type="button" class="pill-btn" onclick="setTheme('light')">▮ Light</button>
+            <button type="button" class="pill-btn" onclick="setTheme('dark')">▯ Dark</button>
         </div>
     </div>
 
-    <!-- Flash-сообщения: выполнено/ошибка -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, msg in messages %}
             <div class="alert alert-{{ category }}">{{ msg }}</div>
@@ -430,8 +394,7 @@
     {% endwith %}
 
     <div class="workspace-grid">
-
-        <!-- Левая колонка: форма добавления новой матрицы -->
+        <!-- Левая колонка: форма -->
         <aside class="sidebar-panel">
             <div class="card">
                 <div class="card-top-bar">
@@ -439,13 +402,11 @@
                 </div>
 
                 <form method="post" enctype="multipart/form-data">
-
                     <label class="field-title">Ввод</label>
+                    <label class="field-title">Квадратная матрица (строки через Enter):</label>
+                    <textarea name="matrix_data" placeholder="0 1 0&#10;2 0 3&#10;0 4 0" required></textarea>
 
-                    <label class="field-title">Квадратная матрица (для перехода на новую строку - Enter):</label>
-                    <textarea name="matrix_data" placeholder="0 1 0&#10;2 0 3&#10;0 4 0"></textarea>
-
-                    <label class="field-title" style="margin-top: 14px;">Изображение для расчёта:</label>
+                    <label class="field-title" style="margin-top: 14px;">Изображение для хранилища:</label>
                     <div class="file-drop-area">
                         <input type="file" name="image" accept="image/*">
                     </div>
@@ -455,99 +416,237 @@
             </div>
         </aside>
 
-        <!-- Правая колонка: список сохранённых записей -->
+        <!-- Правая колонка -->
         <main>
+            <!-- Фильтры -->
+            <form method="get" class="filter-bar">
+                <div class="filter-group">
+                    <label for="size">Размер (N×N):</label>
+                    <select name="size" id="size" class="pastel-select">
+                        <option value="">Все размеры</option>
+                        {% for s in sizes %}
+                            <option value="{{ s }}" {% if current_size == s %}selected{% endif %}>{{ s }} × {{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="has_image">Изображение:</label>
+                    <select name="has_image" id="has_image" class="pastel-select">
+                        <option value="all" {% if current_has_image == 'all' %}selected{% endif %}>Все записи</option>
+                        <option value="yes" {% if current_has_image == 'yes' %}selected{% endif %}>С картинкой</option>
+                        <option value="no"  {% if current_has_image == 'no'  %}selected{% endif %}>Без картинки</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="sort">Сортировка:</label>
+                    <select name="sort" id="sort" class="pastel-select">
+                        <option value="id_asc"    {% if current_sort == 'id_asc'    %}selected{% endif %}>ID: по возрастанию</option>
+                        <option value="id_desc"   {% if current_sort == 'id_desc'   %}selected{% endif %}>ID: сначала новые</option>
+                        <option value="size_asc"  {% if current_sort == 'size_asc'  %}selected{% endif %}>Размер: меньше → больше</option>
+                        <option value="size_desc" {% if current_sort == 'size_desc' %}selected{% endif %}>Размер: больше → меньше</option>
+                    </select>
+                </div>
+                <button type="submit" class="pill-btn pill-btn-accent" style="padding: 10px 20px;">Применить</button>
+                <a href="{{ url_for('index') }}" class="pill-btn" style="padding: 10px 20px;">Сброс</a>
+            </form>
+
             {% if records %}
-                <div class="records-grid">
+                <!-- Вид: Карточки -->
+                <div id="cardsView" class="records-grid">
                     {% for rec in records %}
                         <div class="card">
                             <div class="card-top-bar">
-                                <span class="card-label"><span class="dot-badge"></span>Matrix #0{{ rec.id }}</span>
+                                <span class="card-label"><span class="dot-badge"></span>Matrix #{{ "%02d"|format(rec.id) }}</span>
                                 <span class="stat-val">{{ rec.size_n }}×{{ rec.size_n }}</span>
                             </div>
 
                             <div class="record-body">
-
-                                <!-- Блок с изображениями -->
                                 <div>
-                                    {% for img in rec.images %}
-                                        <div class="img-frame">
-                                            <img src="{{ url_for('static', filename=img.file_path) }}" alt="{{ img.original_filename }}">
-                                            <div class="file-meta">
-                                                {{ img.original_filename }}<br>
-                                                {{ img.file_size }} Б
+                                    {% if rec.images %}
+                                        {% for img in rec.images %}
+                                            <div class="img-frame">
+                                                <img src="{{ url_for('static', filename=img.file_path) }}" alt="{{ img.original_filename }}">
+                                                <div class="file-meta">{{ img.original_filename }}<br>{{ img.file_size }} Б</div>
                                             </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="img-frame">
+                                            <div class="file-meta">Без изображения ᶻ 𝗓 𐰁</div>
                                         </div>
-                                    {% endfor %}
+                                    {% endif %}
                                 </div>
-
-                                <!-- Блок с плитками матрицы и счётчиками -->
                                 <div>
                                     <div class="matrix-tiles">
                                         {% for row in rec.parsed_matrix %}
                                             <div class="matrix-row">
                                                 {% for val in row %}
-                                                    <div class="matrix-cell">
-                                                        {{ val|int if val == val|int else val }}
-                                                    </div>
+                                                    <div class="matrix-cell">{{ val|int if val == val|int else val }}</div>
                                                 {% endfor %}
                                             </div>
                                         {% endfor %}
                                     </div>
-
                                     {% if rec.result %}
                                         <div class="stats-list">
-                                            <div class="stat-pill">
-                                                <span>Выше главной:</span>
-                                                <span class="stat-val">{{ rec.result.above_main }}</span>
-                                            </div>
-                                            <div class="stat-pill">
-                                                <span>Ниже главной:</span>
-                                                <span class="stat-val">{{ rec.result.below_main }}</span>
-                                            </div>
-                                            <div class="stat-pill">
-                                                <span>Выше побочной:</span>
-                                                <span class="stat-val">{{ rec.result.above_side }}</span>
-                                            </div>
-                                            <div class="stat-pill">
-                                                <span>Ниже побочной:</span>
-                                                <span class="stat-val">{{ rec.result.below_side }}</span>
-                                            </div>
+                                            <div class="stat-pill"><span>Выше главной:</span> <span class="stat-val">{{ rec.result.above_main }}</span></div>
+                                            <div class="stat-pill"><span>Ниже главной:</span> <span class="stat-val">{{ rec.result.below_main }}</span></div>
+                                            <div class="stat-pill"><span>Выше побочной:</span> <span class="stat-val">{{ rec.result.above_side }}</span></div>
+                                            <div class="stat-pill"><span>Ниже побочной:</span> <span class="stat-val">{{ rec.result.below_side }}</span></div>
                                         </div>
                                     {% endif %}
+                                    
+                                    <!-- Кнопки редактирования и удаления -->
+                                    <div style="display: flex; gap: 8px; margin-top: 12px;">
+                                        <button type="button" class="pill-btn pill-btn-sm" onclick='openEditModal({{ rec.id }}, {{ rec.parsed_matrix|tojson }})'>✎ Изм.</button>
+                                        <button type="button" class="pill-btn pill-btn-sm pill-btn-danger" onclick="deleteMatrix({{ rec.id }})">✕ Удл.</button>
+                                    </div>
                                 </div>
-
                             </div>
                         </div>
                     {% endfor %}
                 </div>
+
+                <!-- Вид: Таблица -->
+                <div id="tableView" class="table-card hidden">
+                    <table class="pastel-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Размер</th>
+                                <th>Матрица</th>
+                                <th>Нули</th>
+                                <th>Файл</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in records %}
+                                <tr>
+                                    <td>#{{ "%02d"|format(rec.id) }}</td>
+                                    <td>{{ rec.size_n }}×{{ rec.size_n }}</td>
+                                    <td>{% for row in rec.parsed_matrix %}[{{ row|join(", ") }}]<br>{% endfor %}</td>
+                                    <td>
+                                        {% if rec.result %}
+                                            Гл: {{ rec.result.above_main }} / {{ rec.result.below_main }}<br>
+                                            Поб: {{ rec.result.above_side }} / {{ rec.result.below_side }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{% if rec.images %}{{ rec.images[0].original_filename }}{% else %}—{% endif %}</td>
+                                    <td>
+                                        <button type="button" class="pill-btn pill-btn-sm" onclick='openEditModal({{ rec.id }}, {{ rec.parsed_matrix|tojson }})'>✎</button>
+                                        <button type="button" class="pill-btn pill-btn-sm pill-btn-danger" onclick="deleteMatrix({{ rec.id }})">✕</button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
             {% else %}
-                <!-- Заглушка, если БД пустая -->
                 <div class="card" style="text-align: center; padding: 40px;">
-                    <p style="font-family: 'Press Start 2P', monospace; font-size: 12px; margin: 0 0 12px 0;">
-                        База данных пока пуста ᶻ 𝗓 𐰁
-                    </p>
-                    <p style="color: var(--text-muted); font-weight: 700; margin: 0;">
-                        Загрузите первую матрицу в панели слева или запустите seed.py.
-                    </p>
+                    <p style="font-family: 'Press Start 2P', monospace; font-size: 12px; margin: 0 0 12px 0;">База данных пока пуста ᶻ 𝗓 𐰁</p>
+                    <p style="color: var(--text-muted); font-weight: 700; margin: 0;">Загрузите первую матрицу в панели слева или запустите seed.py.</p>
                 </div>
             {% endif %}
         </main>
+    </div>
+</div>
 
+<!-- Модалка редактирования -->
+<div id="editModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <h2 class="pixel-title" style="font-size: 11px; margin-bottom: 14px;">Редактировать #<span id="editMatrixId"></span></h2>
+        <label class="field-title" for="editMatrixText">Новые значения:</label>
+        <textarea id="editMatrixText" rows="6" style="height: 140px; margin-bottom: 16px;"></textarea>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" class="pill-btn" onclick="closeEditModal()">Отмена</button>
+            <button type="button" class="pill-btn pill-btn-accent" onclick="submitEditMatrix()">Сохранить (PUT)</button>
+        </div>
     </div>
 </div>
 
 <script>
-    // Переключение темы; запоминаем выбор в localStorage
+    // 1. Тема
     function setTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('matrix_theme', theme);
     }
-
-    // При загрузке страницы восстанавливаем сохранённую тему
     const savedTheme = localStorage.getItem('matrix_theme');
-    if (savedTheme) {
-        setTheme(savedTheme);
+    if (savedTheme) setTheme(savedTheme);
+
+    // 2. Переключение видов (Карточки / Таблица)
+    const viewBtn = document.getElementById('viewToggleBtn');
+    const cardsView = document.getElementById('cardsView');
+    const tableView = document.getElementById('tableView');
+    function applyViewMode(mode) {
+        if (!cardsView || !tableView) return;
+        if (mode === 'table') {
+            cardsView.classList.add('hidden');
+            tableView.classList.remove('hidden');
+            viewBtn.textContent = '⊞ Вид: Таблица';
+        } else {
+            tableView.classList.add('hidden');
+            cardsView.classList.remove('hidden');
+            viewBtn.textContent = '⊞ Вид: Карточки';
+        }
+    }
+    const savedView = localStorage.getItem('matrix_ui_view') || 'cards';
+    applyViewMode(savedView);
+    viewBtn.addEventListener('click', () => {
+        const current = localStorage.getItem('matrix_ui_view') || 'cards';
+        const next = current === 'cards' ? 'table' : 'cards';
+        localStorage.setItem('matrix_ui_view', next);
+        applyViewMode(next);
+    });
+
+    // 3. Сохранение сортировки
+    const sortSelect = document.getElementById('sort');
+    if (!window.location.search && localStorage.getItem('matrix_ui_sort')) {
+        const prefSort = localStorage.getItem('matrix_ui_sort');
+        if (prefSort !== 'id_asc') {
+            window.location.search = '?sort=' + encodeURIComponent(prefSort);
+        }
+    }
+    sortSelect.addEventListener('change', () => {
+        localStorage.setItem('matrix_ui_sort', sortSelect.value);
+    });
+
+    // 4. Редактирование (PUT)
+    let editingId = null;
+    function openEditModal(id, matrixArray) {
+        editingId = id;
+        document.getElementById('editMatrixId').textContent = id;
+        document.getElementById('editMatrixText').value = matrixArray.map(r => r.join(' ')).join('\n');
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+    function closeEditModal() {
+        document.getElementById('editModal').classList.add('hidden');
+        editingId = null;
+    }
+    async function submitEditMatrix() {
+        if (!editingId) return;
+        const text = document.getElementById('editMatrixText').value;
+        const resp = await fetch(`/api/matrices/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ matrix_text: text })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            alert('Ошибка: ' + (data.error || 'Некорректные данные'));
+            return;
+        }
+        window.location.reload();
+    }
+
+    // 5. Удаление (DELETE)
+    async function deleteMatrix(id) {
+        if (!confirm(`Удалить матрицу #${id}?`)) return;
+        const resp = await fetch(`/api/matrices/${id}`, { method: 'DELETE' });
+        if (resp.ok) {
+            window.location.reload();
+        } else {
+            alert('Не удалось удалить запись.');
+        }
     }
 </script>
 
