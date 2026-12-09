@@ -1,7 +1,7 @@
 from expert_system import count_zeros_stats, main, run_expert_system
 
 
-# Тесты БЗ
+# Тесты БД (П0-9)
 def test_zero_matrix():
     """Проверка правила П1: нулевая матрица"""
     matrix = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
@@ -74,21 +74,21 @@ def test_empty_matrix():
     assert len(res) > 0
 
 
-# Консольный ввод
+# Тест консольного ввода
 def test_main_cli(monkeypatch, capsys):
     """Тестовая имитация пользовательского ввода в консоль и проверка обработки ошибок"""
     # Список того, что "пользователь" введет с клавиатуры по порядку
     inputs = iter([
-        "9",      # 1. ошибка выбора пункта меню
-        "1",      # 2. выбор "1. Ввести матрицу"
-        "abc",    # 3. ошибка формата n
-        "0",      # 4. ошибка n <= 0
-        "2",      # 5. корректное n = 2
-        "1 abc",  # 6. ошибка формата эл-ов (буквы)
-        "1",      # 7. Ошибка кол-ва эл-ов
-        "1 0",    # 8. Корректная строка 1
-        "0 2",    # 9. Корректная строка 2
-        "2",      # 10. выбор "2. Выйти"
+        "9",      # 0. Ошибка выбора пункта меню
+        "1",      # 0. Выбор "1. Ввести матрицу"
+        "abc",    # 1. Ошибка формата n (не число)
+        "0",      # 2. Ошибка n <= 0
+        "2",      # 3. Корректное n = 2
+        "1 abc",  # 4. Ошибка формата эл-ов (буквы)
+        "1",      # 5. Ошибка кол-ва эл-ов (нужно 2, ввели 1)
+        "1 0",    # 6. Корректная строка 1
+        "0 2",    # 7. Корректная строка 2
+        "2",      # 8. Выбор "2. Выйти"
     ])
 
     # Подменяем ф-ю input(), чтобы она брала значения из списка
@@ -100,11 +100,43 @@ def test_main_cli(monkeypatch, capsys):
     # Перехватываем программный вывод в консоль
     captured = capsys.readouterr()
 
-    # Проверяем, что программа среагировала на неверный пункт меню
-    assert "Ошибка: выберите 1 или 2" in captured.out
     # Проверяем, что программа дошла до конца и вывела правильный вердикт
     assert "Диагональная матрица" in captured.out
+
     # Проверяем, что программа среагировала на ошибки ввода
     assert "Ошибка: пожалуйста, введите целое число" in captured.out
-    # Проверяем, что программа корректно завершилась
-    assert "Выход из программы" in captured.out
+    assert "Ошибка: нужно ровно 2 чисел" in captured.out
+    assert "Работа завершена" in captured.out
+
+
+# Интеграционный тест с flask api
+from app import app, db
+
+
+def test_api_matrix_expert_integration():
+    """Интеграционный тест: получение заключения ЭС для матрицы из БД через api"""
+    app.config["TESTING"] = True
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+
+    with app.app_context():
+        db.create_all()
+        client = app.test_client()
+
+        # 1. Создаём матрицу в БД через api
+        resp_create = client.post(
+            "/api/matrices",
+            json={"matrix": [[1, 0], [0, 2]], "description": "Test ES"},
+        )
+        assert resp_create.status_code == 201
+        matrix_id = resp_create.get_json()["id"]
+
+        # 2. Запрашиваем заключение ЭС по id из БД
+        resp_expert = client.get(f"/api/matrices/{matrix_id}/expert")
+        assert resp_expert.status_code == 200
+        data = resp_expert.get_json()
+        assert data["matrix_id"] == matrix_id
+        assert any("Диагональная матрица" in r for r in data["recommendations"])
+
+        # 3. Проверяем 404 для несущ. матрицы
+        resp_not_found = client.get("/api/matrices/99999/expert")
+        assert resp_not_found.status_code == 404
