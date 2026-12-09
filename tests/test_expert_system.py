@@ -2,7 +2,6 @@ from expert_system import count_zeros_stats, main, run_expert_system
 
 
 # Тесты БЗ
-
 def test_zero_matrix():
     """Проверка правила П1: нулевая матрица"""
     matrix = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
@@ -76,7 +75,6 @@ def test_empty_matrix():
 
 
 # Консольный ввод
-
 def test_main_cli(monkeypatch, capsys):
     """Тестовая имитация пользовательского ввода в консоль и проверка обработки ошибок"""
     # Список того, что "пользователь" введет с клавиатуры по порядку
