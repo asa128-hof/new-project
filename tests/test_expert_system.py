@@ -46,11 +46,11 @@ def test_sec_triangular():
 
 def test_sparse_and_symmetric():
     """Проверка правил П7 (разреженная) и П8 (симметричное распред-е нулей)"""
-    matrix = [,
- ,
- ,
- ,
-    ]
+    row1 = [0, 0, 0, 1]
+    row2 = [0, 0, 2, 0]
+    row3 = [0, 3, 0, 0]
+    row4 = [4, 0, 0, 0]
+    matrix = [row1, row2, row3, row4]
     res = run_expert_system(count_zeros_stats(matrix))
     assert any("[П7]" in r for r in res)
     assert any("[П8]" in r for r in res)
