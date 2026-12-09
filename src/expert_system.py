@@ -1,5 +1,50 @@
+import json
+import os
+
+# Путь к внешнему файлу базы знаний рядом с модулем
+RULES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules.json")
+
+
+def load_rules(filepath=RULES_FILE):
+    """Загрузка правил базы знаний из внешнего JSON-файла."""
+    if not os.path.exists(filepath):
+        return []
+    with open(filepath, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_rules(rules, filepath=RULES_FILE):
+    """Сохранение списка правил во внешний JSON-файл."""
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(rules, f, ensure_ascii=False, indent=2)
+
+
+def add_new_rule(rule_id, condition, conclusion, explanation, filepath=RULES_FILE):
+    """Добавление нового правила в базу знаний без изменения исходного кода."""
+    # Проверяем корректность синтаксиса усл. на тестовом словаре
+    test_stats = {
+        "n": 2,
+        "max_side": 1,
+        "total": 0,
+        "above_main": 0,
+        "below_main": 0,
+        "above_sec": 0,
+        "below_sec": 0,
+    }
+    eval(condition, {"__builtins__": {}}, {"s": test_stats})
+
+    rules = load_rules(filepath)
+    rules.append({
+        "id": rule_id,
+        "condition": condition,
+        "conclusion": conclusion,
+        "explanation": explanation,
+    })
+    save_rules(rules, filepath)
+
+
 def count_zeros_stats(matrix):
-    """Подсчёт нулей относительно диагоналей."""
+    """Подсчёт нулей относительно диагоналей"""
     n = len(matrix)
     stats = {
         "n": n,
@@ -13,17 +58,13 @@ def count_zeros_stats(matrix):
 
     for i in range(n):
         for j in range(n):
-            # Сравнение с нулем работает и для float, и для int
             if matrix[i][j] == 0:
                 stats["total"] += 1
-
-                # Проверка положения относительно главн. диагонали
                 if i < j:
                     stats["above_main"] += 1
                 elif i > j:
                     stats["below_main"] += 1
 
-                # Проверка положения относительно побочн. диагонали
                 if i + j < n - 1:
                     stats["above_sec"] += 1
                 elif i + j > n - 1:
@@ -31,176 +72,28 @@ def count_zeros_stats(matrix):
     return stats
 
 
-# База знаний ЭС
-# Каждое правило представляет из себя тройку "условие - вывод - объяснение"
-# проверяются все правила, не останавливаясь на 1-ом сработавшем,
-# поэтому условия должны быть безопасны для критических случаев (n = 0 и т.п.).
-KNOWLEDGE_BASE = [
-    {
-        # П1: нулевая матрица; n > 0 защищает от ложного срабатывания на пустой матрице
-        "id": "П1",
-        "condition": lambda s: s["n"] > 0 and s["total"] == s["n"] ** 2,
-        "conclusion": (
-            "Нулевая матрица. Рекомендация: не хранить матрицу как "
-            "двумерный массив, заменить одним числом 0"
-        ),
-        "explanation": lambda s: (
-            f"Все элементы матрицы ({s['total']} из {s['n'] ** 2}) равны нулю."
-        ),
-    },
-    {
-        # П2: нули везде, кроме главной диагонали. Диагональная матрица
-        "id": "П2",
-        "condition": lambda s: (
-            s["above_main"] == s["max_side"]
-            and s["below_main"] == s["max_side"]
-            and s["total"] < s["n"] ** 2
-        ),
-        "conclusion": (
-            "Диагональная матрица. Рекомендация: хранить только "
-            "одномерный массив эл-ов главн. диагонали"
-        ),
-        "explanation": lambda s: (
-            f"Все элементы выше ({s['above_main']}/{s['max_side']}) и ниже "
-            f"({s['below_main']}/{s['max_side']}) главной диагонали — нули, "
-            f"но на самой диагонали есть ненулевые числа."
-        ),
-    },
-    {
-        # П3: все нули выше главн. диаг., след-о ненулевые только ниже (и на диагонали). Нижнетреугольная матрица
-        "id": "П3",
-        "condition": lambda s: (
-            s["above_main"] == s["max_side"]
-            and s["below_main"] < s["max_side"]
-        ),
-        "conclusion": (
-            "Нижнетреугольная матрица. Рекомендация: игнорировать "
-            "эл-ты выше главн. диагонали"
-        ),
-        "explanation": lambda s: (
-            f"Все {s['above_main']} из {s['max_side']} эл-ов выше главной "
-            f"диагонали равны 0, а ниже есть ненулевые значения "
-            f"(нулей снизу: {s['below_main']}/{s['max_side']})."
-        ),
-    },
-    {
-        # П4: все нули ниже главной, след-о ненулевые эл-ты только выше (и на диагонали). Верхнетреугольная матрица
-        "id": "П4",
-        "condition": lambda s: (
-            s["below_main"] == s["max_side"]
-            and s["above_main"] < s["max_side"]
-        ),
-        "conclusion": (
-            "Верхнетреугольная матрица. Рекомендация: игнорировать "
-            "эл-ты ниже главн. диагонали"
-        ),
-        "explanation": lambda s: (
-            f"Все {s['below_main']} из {s['max_side']} эл-ов ниже главной "
-            f"диагонали равны 0, а выше есть ненулевые значения "
-            f"(нулей сверху: {s['above_main']}/{s['max_side']})."
-        ),
-    },
-    {
-        # П5: все нули выше побочной, след-о ненулевые ниже неё. Нижнетреугольная матрица, относительно побочной
-        "id": "П5",
-        "condition": lambda s: (
-            s["above_sec"] == s["max_side"]
-            and s["below_sec"] < s["max_side"]
-        ),
-        "conclusion": (
-            "Нижнетреугольная относительно побочн. диагонали. "
-            "Рекомендация: выполнить отражение матрицы"
-        ),
-        "explanation": lambda s: (
-            f"Все {s['above_sec']} из {s['max_side']} эл-ов выше побочной "
-            f"диагонали равны 0, а ниже есть ненулевые значения."
-        ),
-    },
-    {
-        # П6: все нули ниже побочной, т.е. ненулевые эл-ты выше неё. Верхнетреугольная матрица, относительно побочной
-        "id": "П6",
-        "condition": lambda s: (
-            s["below_sec"] == s["max_side"]
-            and s["above_sec"] < s["max_side"]
-        ),
-        "conclusion": (
-            "Верхнетреугольная относительно побочн. диагонали. "
-            "Рекомендация: выполнить отражение матрицы"
-        ),
-        "explanation": lambda s: (
-            f"Все {s['below_sec']} из {s['max_side']} эл-ов ниже побочной "
-            f"диагонали равны 0, а выше есть ненулевые значения."
-        ),
-    },
-    {
-        # П7: кол-во нулей >= 70%. Разреженная матрица; n > 0 защищает от деления на 0
-        "id": "П7",
-        "condition": lambda s: (
-            s["n"] > 0
-            and s["total"] / (s["n"] ** 2) >= 0.7
-            and s["total"] < s["n"] ** 2
-        ),
-        "conclusion": (
-            "Разреженная матрица (>= 70% нулей). Рекомендация: "
-            "хранить только координаты и значения ненулевых эл-в"
-        ),
-        "explanation": lambda s: (
-            f"Доля нулей составляет {s['total'] / (s['n'] ** 2):.0%} "
-            f"({s['total']} из {s['n'] ** 2} эл-ов), что >= порога 70%."
-        ),
-    },
-    {
-        # П8: кол-во нулей сверху и снизу от главн. равно
-        "id": "П8",
-        "condition": lambda s: (
-            s["above_main"] == s["below_main"]
-            and s["above_main"] > 0
-            and s["total"] < s["n"] ** 2
-        ),
-        "conclusion": (
-            "Симметричное распределение нулей. Рекомендация: "
-            "проверить матрицу на полную симметричность"
-        ),
-        "explanation": lambda s: (
-            f"Количество нулей выше ({s['above_main']}) и ниже "
-            f"({s['below_main']}) главной диагонали совпадает."
-        ),
-    },
-    {
-        # П9: нулей нет, матрица яв-ся плотной
-        "id": "П9",
-        "condition": lambda s: s["total"] == 0,
-        "conclusion": (
-            "Плотная матрица без нулей. Рекомендация: исп-ть "
-            "стандартный двумерный массив"
-        ),
-        "explanation": lambda s: (
-            f"В матрице {s['n']}x{s['n']} не найдено ни одного нуля "
-            f"(total = 0)."
-        ),
-    },
-]
-
-
-def run_expert_system(stats):
-    """Машина вывода прогоняет статистику по всем правилам БЗ и формирует объяснение."""
+def run_expert_system(stats, filepath=RULES_FILE):
+    """Машина вывода загружает правила из rules.json и формирует объяснение"""
+    rules = load_rules(filepath)
     results = []
-    for rule in KNOWLEDGE_BASE:
-        if rule["condition"](stats):
+    fmt_vars = {**stats, "n_sq": stats["n"] ** 2}
+
+    for rule in rules:
+        # Вычисляем строковое условие из json
+        if eval(rule["condition"], {"__builtins__": {}}, {"s": stats}):
+            expl = rule.get("explanation", "Условие выполнено.").format(**fmt_vars)
             msg = (
                 f"[{rule['id']}] {rule['conclusion']}\n"
-                f"   ↳ Пояснение (почему сработало {rule['id']}): "
-                f"{rule['explanation'](stats)}"
+                f"   ↳ Пояснение (почему сработало {rule['id']}): {expl}"
             )
             results.append(msg)
 
-    # В случае, если ни одно правило не сработало
     if not results:
         msg = (
             "[П0] Матрица общ. вида. Рекомендация: использовать "
             "стандартные алгоритмы обработки\n"
             f"   ↳ Пояснение (почему сработало П0): ни одно из правил "
-            f"П1–П9 не выполнилось (всего нулей: {stats['total']}, "
+            f"не выполнилось (всего нулей: {stats['total']}, "
             f"выше/ниже главн.: {stats['above_main']}/{stats['below_main']})."
         )
         results.append(msg)
@@ -213,17 +106,33 @@ def main():
     while True:
         print("\nВыберите действие:")
         print("1. Ввести матрицу")
-        print("2. Выйти")
-        choice = input("Ваш выбор (1 или 2): ").strip()
+        print("2. Добавить новое правило в базу знаний")
+        print("3. Выйти")
+        choice = input("Ваш выбор (1, 2 или 3): ").strip()
 
-        if choice == "2":
+        if choice == "3":
             print("Выход из программы. Работа завершена")
             break
-        elif choice != "1":
-            print("Ошибка: выберите 1 или 2")
+
+        if choice == "2":
+            print("\n--- Добавление нового правила в rules.json ---")
+            print("Доступные переменные в условии s: s['n'], s['total'], "
+                  "s['above_main'], s['below_main'], s['above_sec'], s['below_sec']")
+            rule_id = input("Код правила (например, П10): ").strip()
+            condition = input("Условие Python (например, s['total'] == 1): ").strip()
+            conclusion = input("Вывод и рекомендация: ").strip()
+            explanation = input("Пояснение для пользователя: ").strip()
+            try:
+                add_new_rule(rule_id, condition, conclusion, explanation)
+                print(f"Правило [{rule_id}] успешно сохранено в rules.json!")
+            except Exception as e:
+                print(f"Ошибка в условии правила: {e}")
             continue
 
-        # 1. Запрос размерности n (размерность всегда целое число)
+        if choice != "1":
+            print("Ошибка: выберите 1, 2 или 3")
+            continue
+
         while True:
             try:
                 n = int(input("Введите размерность кв. матрицы n: "))
@@ -233,9 +142,8 @@ def main():
             except ValueError:
                 print("Ошибка: пожалуйста, введите целое число")
 
-        print("Введите элементы матрицы через пробел (можно вводить дробные числа, например, 1.2):")
+        print("Введите элементы матрицы через пробел (можно дробные числа, например, 1.2):")
 
-        # 2. Ввод эл-ов матрицы (любые числа)
         matrix = []
         for i in range(n):
             while True:
@@ -244,14 +152,12 @@ def main():
                 except ValueError:
                     print("Ошибка: некорректный формат. Пожалуйста, введите числа")
                     continue
-                # Проверяем, что введено ровно n кол-во чисел
                 if len(row) != n:
                     print(f"Ошибка: нужно ровно {n} чисел, получено {len(row)}. Попробуйте снова")
                     continue
                 matrix.append(row)
                 break
 
-        # 3. Анализ и вывод
         stats = count_zeros_stats(matrix)
         print("\nღ Заключение ЭС ఌ")
         for rec in run_expert_system(stats):
