@@ -34,6 +34,12 @@ class MockCRMHandler(BaseHTTPRequestHandler):
             CRM_DB['deals'].append(record)
             print(f'[CRM] Создана сделка ID={new_id}: {record}')
             self._send_json({'result': new_id})
+        elif method == 'crm.deal.list':
+            flt = payload.get('filter', {})
+            title_q = flt.get('TITLE', '')
+            found = [d for d in CRM_DB['deals'] if not title_q or title_q in d.get('TITLE', '')]
+            print(f'[CRM] Поиск сделок (filter={flt}): найдено {len(found)}')
+            self._send_json({'result': found})
         else:
             print(f'[CRM] Вызван метод {method}: {fields}')
             self._send_json({'result': 1, 'method': method})

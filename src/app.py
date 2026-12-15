@@ -176,12 +176,13 @@ def serialize_matrix(m: Matrix) -> dict:
     }
 
 
-def sync_calculation_to_crm(size: int, calc: dict) -> None:
+def sync_calculation_to_crm(size: int, calc: dict, matrix: list[list[float]] | None = None) -> int | None:
     if not crm_client:
-        return
-    deal_id = crm_client.register_calculation(size=size, stats=calc)
+        return None
+    deal_id = crm_client.register_calculation(size=size, stats=calc, matrix=matrix)
     if deal_id and sum(calc.values()) >= size:
         crm_client.create_review_task(size=size, deal_id=deal_id)
+    return deal_id
 
 
 # ═ Веб-интерфейс ═
@@ -248,7 +249,7 @@ def index():
             flash("Не удалось сохранить данные. Попробуйте ещё раз.", "error")
             return redirect(url_for("index"))
 
-        sync_calculation_to_crm(size=len(matrix), calc=calc)
+        sync_calculation_to_crm(size=len(matrix), calc=calc, matrix=matrix)
         flash("Матрица обработана и сохранена!", "success")
         return redirect(url_for("index"))
 
@@ -376,7 +377,7 @@ def api_create_matrix():
     db.session.add(AnalysisResult(matrix_id=new_m.id, **calc))
     db.session.commit()
 
-    sync_calculation_to_crm(size=len(matrix), calc=calc)
+    sync_calculation_to_crm(size=len(matrix), calc=calc, matrix=matrix)
     return jsonify(serialize_matrix(new_m)), 201
 
 
@@ -508,6 +509,76 @@ def api_get_analytics():
     """
     # Вызываем ф-ю аналитики, которая собирает статистику и делает прогноз
     return jsonify(build_analytics_report()), 200
+
+
+# Синхронизация всех матриц из БД (ЛР 5) с CRM без дублей
+@app.route("/api/crm/sync", methods=["POST"])
+def api_sync_all_to_crm():
+    """
+    Синхронизировать все матрицы из хранилища БД (ЛР №5) с CRM без дубликатов
+    ---
+    tags:
+      - CRM Integration API
+    responses:
+      200:
+        description: Результат синхронизации записей из БД в CRM
+      503:
+        description: CRM-клиент не инициализирован
+    """
+    if not crm_client:
+        return jsonify({"error": "CRM-клиент не инициализирован"}), 503
+
+    # Забираем все матрицы из БД по порядку ID
+    records = Matrix.query.order_by(Matrix.id.asc()).all()
+    synced = []
+    for rec in records:
+        # Распаковываем json, считаем нули и кидаем в CRM
+        matrix_list = json.loads(rec.matrix_json)
+        calc = analyze_matrix(matrix_list)
+        deal_id = sync_calculation_to_crm(size=rec.size_n, calc=calc, matrix=matrix_list)
+        synced.append({"matrix_id": rec.id, "crm_deal_id": deal_id})
+
+    return jsonify({"total_in_db": len(records), "processed": synced}), 200
+
+
+# Приём входящего вебхука (событий) от crm битрикс24
+@app.route("/api/crm/webhook", methods=["POST"])
+def api_crm_incoming_webhook():
+    """
+    Приём входящего webhook-уведомления от CRM Битрикс24
+    ---
+    tags:
+      - CRM Integration API
+    responses:
+      200:
+        description: Событие от CRM успешно обработано
+      400:
+        description: Некорректный формат события
+    """
+    # Берём json из тела запроса (или данные формы)
+    payload = request.get_json(silent=True) or request.form.to_dict() or {}
+    event = payload.get("event")
+    data = payload.get("data", {})
+
+    # Проверяем обязат. поле event
+    if not event:
+        return jsonify({"error": "Поле 'event' обязательно"}), 400
+
+    # Если передан id матрицы, то дописываем статус от crm в описание в БД
+    matrix_id = data.get("matrix_id")
+    status_note = data.get("status", "ОБРАБОТАНО В CRM")
+    if matrix_id:
+        m = db.session.get(Matrix, int(matrix_id))
+        if m:
+            note = f"[CRM {event}: {status_note}]"
+            m.description = f"{m.description} {note}".strip()[:255]
+            db.session.commit()
+
+    # Фиксируем приём вебхука в лог-файле crm_sync.log
+    if crm_client:
+        crm_client._log_exchange(f"INCOMING_WEBHOOK ({event})", "PROCESSED (HTTP 200)")
+
+    return jsonify({"status": "ok", "event": event, "matrix_id": matrix_id}), 200
 
 
 # Точка входа для локал запуска
