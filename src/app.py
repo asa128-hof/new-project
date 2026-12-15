@@ -11,6 +11,7 @@ from werkzeug.utils import secure_filename
 from expert_system import count_zeros_stats, run_expert_system
 from analytics import build_analytics_report
 from models import AnalysisResult, Matrix, MatrixImage, db
+from crm_client import MatrixCRMClient
 
 app = Flask(__name__)
 
@@ -45,6 +46,12 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 db.init_app(app)
 Migrate(app, db)
 swagger = Swagger(app)
+
+try:
+    crm_client = MatrixCRMClient(os.path.join(BASE_DIR, "config.json"))
+except Exception as e:
+    app.logger.warning("CRM-клиент не инициализирован: %s", e)
+    crm_client = None
 
 
 # Проверяем, что расширение загружаемого файла разрешено
@@ -169,6 +176,14 @@ def serialize_matrix(m: Matrix) -> dict:
     }
 
 
+def sync_calculation_to_crm(size: int, calc: dict) -> None:
+    if not crm_client:
+        return
+    deal_id = crm_client.register_calculation(size=size, stats=calc)
+    if deal_id and sum(calc.values()) >= size:
+        crm_client.create_review_task(size=size, deal_id=deal_id)
+
+
 # ═ Веб-интерфейс ═
 @app.route("/", methods=["GET", "POST"])
 def index():
@@ -233,6 +248,7 @@ def index():
             flash("Не удалось сохранить данные. Попробуйте ещё раз.", "error")
             return redirect(url_for("index"))
 
+        sync_calculation_to_crm(size=len(matrix), calc=calc)
         flash("Матрица обработана и сохранена!", "success")
         return redirect(url_for("index"))
 
@@ -360,6 +376,7 @@ def api_create_matrix():
     db.session.add(AnalysisResult(matrix_id=new_m.id, **calc))
     db.session.commit()
 
+    sync_calculation_to_crm(size=len(matrix), calc=calc)
     return jsonify(serialize_matrix(new_m)), 201
 
 
