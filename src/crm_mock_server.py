@@ -4,6 +4,7 @@ import json
 
 CRM_DB = {'contacts': [], 'deals': []}
 
+
 class MockCRMHandler(BaseHTTPRequestHandler):
     def _send_json(self, data: dict, status: int = 200):
         self.send_response(status)
@@ -37,8 +38,9 @@ class MockCRMHandler(BaseHTTPRequestHandler):
             print(f'[CRM] Вызван метод {method}: {fields}')
             self._send_json({'result': 1, 'method': method})
 
+
 if __name__ == '__main__':
     HOST, PORT = '127.0.0.1', 8080
     print(f'Эмулятор CRM запущен: http://{HOST}:{PORT}/rest/1/test/')
-    print(f'Просмотр базы в браузере: http://127.0.0')
+    print(f'Просмотр базы в браузере: http://{HOST}:{PORT}/')
     HTTPServer((HOST, PORT), MockCRMHandler).serve_forever()

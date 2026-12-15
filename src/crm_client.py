@@ -40,7 +40,6 @@ class MatrixCRMClient:
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
 
-
     def _send_request(self, method: str, payload: dict) -> dict | None:
         url = f"{self.base_url}/{method}.json"
         try:
@@ -66,7 +65,6 @@ class MatrixCRMClient:
 
         return data
 
-
     # Операция 1. Сохранение рез-та расчёта в формате сделки/заявки
     def register_calculation(self, size: int, stats: dict) -> int | None:
         if not isinstance(stats, dict):
@@ -88,7 +86,6 @@ class MatrixCRMClient:
         }
         result = self._send_request("crm.deal.add", payload)
         return result.get("result") if result else None
-
 
     # Операция 2. Создание задачи в crm на проверку нулевой (разреженной) матрицы
     def create_review_task(

@@ -5,3 +5,4 @@ flasgger
 pandas
 numpy
 scikit-learn
+requests
